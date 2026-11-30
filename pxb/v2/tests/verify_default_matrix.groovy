@@ -65,8 +65,11 @@ try {
         List<Map> compileRows = combinations([
             DOCKER_OS: platforms, ARCH: ['x86_64'], CMAKE_BUILD_TYPE: ['RelWithDebInfo', 'Debug'],
         ])
-        List<Map> addedRows = additions[family].collect { os, arch ->
-            [DOCKER_OS: os, ARCH: arch, CMAKE_BUILD_TYPE: 'RelWithDebInfo']
+        // An aarch64 platform runs both build types, the x86_64 addition only RelWithDebInfo.
+        List<Map> addedRows = additions[family].collectMany { os, arch ->
+            (arch == 'aarch64' ? ['RelWithDebInfo', 'Debug'] : ['RelWithDebInfo']).collect { buildType ->
+                [DOCKER_OS: os, ARCH: arch, CMAKE_BUILD_TYPE: buildType]
+            }
         }
         Map<String, List<Map>> rowsBySwitch = [
             'false': compileRows + addedRows.findAll { it.ARCH == 'x86_64' },
